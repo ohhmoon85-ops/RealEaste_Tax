@@ -5,11 +5,13 @@ import { CheckCircle2, XCircle, AlertCircle, ChevronRight, RotateCcw, Calculator
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { diagnoseTaxExemption } from '@/lib/taxEngine'
+import type { PropertyType } from '@/lib/types'
 import { DisclaimerBanner } from '@/components/DisclaimerBanner'
 
 type Step = number
 
 interface DiagnosisState {
+  propertyType: PropertyType
   houseCount: number
   isTemporaryTwoHouse: boolean
   holdingYears: number
@@ -19,6 +21,7 @@ interface DiagnosisState {
 }
 
 const initialState: DiagnosisState = {
+  propertyType: 'house',
   houseCount: 1,
   isTemporaryTwoHouse: false,
   holdingYears: 0,
@@ -31,7 +34,8 @@ export function DiagnosisClient() {
   const [step, setStep] = useState<Step>(0)
   const [data, setData] = useState<DiagnosisState>(initialState)
 
-  const totalSteps = 5
+  // 업무용 오피스텔은 총 2단계 (유형 선택 → 즉시 결과)
+  const totalSteps = data.propertyType === 'officetel_comm' ? 1 : 5
 
   const goNext = () => setStep((s) => Math.min(s + 1, totalSteps))
   const goPrev = () => setStep((s) => Math.max(s - 1, 0))
@@ -61,8 +65,63 @@ export function DiagnosisClient() {
       {/* Steps */}
       {step === 0 && (
         <StepCard
+          title="어떤 부동산을 양도할 예정인가요?"
+          subtitle="유형에 따라 적용되는 세법이 다릅니다"
+        >
+          <div className="space-y-2">
+            {[
+              {
+                id: 'house' as PropertyType,
+                label: '아파트 / 연립 / 단독주택',
+                sub: '원룸(다가구·다세대) 포함 — 주택 비과세 규정 적용',
+                badge: '주택',
+                badgeColor: 'bg-green-100 text-green-700',
+              },
+              {
+                id: 'officetel_resi' as PropertyType,
+                label: '주거용 오피스텔',
+                sub: '실거주 목적으로 사용 중 — 비과세 가능하나 복잡',
+                badge: '주택 유사',
+                badgeColor: 'bg-amber-100 text-amber-700',
+              },
+              {
+                id: 'officetel_comm' as PropertyType,
+                label: '업무용 오피스텔',
+                sub: '임대·사무용 등록 — 비과세 없음, 일반세율 적용',
+                badge: '비주택',
+                badgeColor: 'bg-gray-100 text-gray-600',
+              },
+            ].map((opt) => (
+              <button
+                key={opt.id}
+                onClick={() => {
+                  setData((d) => ({ ...d, propertyType: opt.id }))
+                  goNext()
+                }}
+                className={cn(
+                  'flex w-full items-center justify-between rounded-xl border-2 p-3.5 text-left transition-all',
+                  data.propertyType === opt.id
+                    ? 'border-blue-500 bg-blue-50'
+                    : 'border-gray-100 bg-white hover:border-gray-200',
+                )}
+              >
+                <div>
+                  <p className="text-sm font-medium text-gray-900">{opt.label}</p>
+                  <p className="mt-0.5 text-xs text-gray-500">{opt.sub}</p>
+                </div>
+                <span className={cn('ml-2 shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold', opt.badgeColor)}>
+                  {opt.badge}
+                </span>
+              </button>
+            ))}
+          </div>
+        </StepCard>
+      )}
+
+      {step === 1 && data.propertyType !== 'officetel_comm' && (
+        <StepCard
           title="현재 보유 중인 주택은 몇 채인가요?"
-          subtitle="본인 + 배우자 합산 기준"
+          subtitle="본인 + 배우자 합산 기준 (주거용 오피스텔 포함)"
         >
           <div className="grid grid-cols-3 gap-3">
             {[1, 2, 3].map((n) => (
@@ -123,7 +182,7 @@ export function DiagnosisClient() {
         </StepCard>
       )}
 
-      {step === 1 && (
+      {step === 2 && data.propertyType !== 'officetel_comm' && (
         <StepCard
           title="취득할 때 조정대상지역이었나요?"
           subtitle="취득일 기준 조정대상지역 여부 (서울 전역, 경기 일부 등)"
@@ -147,7 +206,7 @@ export function DiagnosisClient() {
         </StepCard>
       )}
 
-      {step === 2 && (
+      {step === 3 && data.propertyType !== 'officetel_comm' && (
         <StepCard
           title="보유 기간은 얼마나 되나요?"
           subtitle="취득일부터 현재(또는 예정 양도일)까지"
@@ -180,7 +239,7 @@ export function DiagnosisClient() {
         </StepCard>
       )}
 
-      {step === 3 && (
+      {step === 4 && data.propertyType !== 'officetel_comm' && (
         <StepCard
           title="실제 거주 기간은 얼마나 되나요?"
           subtitle={data.isAdjustmentAreaAtAcquisition ? '조정지역 취득 주택은 2년 이상 거주 필요' : '비조정지역은 거주 조건이 없습니다'}
@@ -212,7 +271,7 @@ export function DiagnosisClient() {
         </StepCard>
       )}
 
-      {step === 4 && (
+      {step === 5 && (
         <StepCard
           title="예상 양도(매도) 가격은 얼마인가요?"
           subtitle="12억원 초과 시 초과분에 대해 과세됩니다"

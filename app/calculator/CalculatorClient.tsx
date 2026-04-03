@@ -9,7 +9,32 @@ import { AmountInput } from '@/components/AmountInput'
 import { DisclaimerBanner } from '@/components/DisclaimerBanner'
 import Link from 'next/link'
 
+const PROPERTY_TYPES = [
+  {
+    id: 'house' as const,
+    label: '아파트 / 연립 / 단독',
+    sub: '원룸(다가구·다세대) 포함',
+    badge: '주택',
+    badgeColor: 'bg-green-100 text-green-700',
+  },
+  {
+    id: 'officetel_resi' as const,
+    label: '주거용 오피스텔',
+    sub: '실거주 목적으로 사용 중',
+    badge: '주택 유사',
+    badgeColor: 'bg-amber-100 text-amber-700',
+  },
+  {
+    id: 'officetel_comm' as const,
+    label: '업무용 오피스텔',
+    sub: '임대·사무용으로 등록',
+    badge: '비주택',
+    badgeColor: 'bg-gray-100 text-gray-600',
+  },
+]
+
 const DEFAULT_FORM: TaxCalculatorInput = {
+  propertyType: 'house',
   acquisitionPrice: 0,
   salePrice: 0,
   necessaryExpenses: 0,
@@ -71,6 +96,49 @@ export function CalculatorClient() {
           기본 정보 입력
         </h2>
 
+        {/* Property type selector */}
+        <div>
+          <label className="label">부동산 유형 <span className="text-red-500">*</span></label>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            {PROPERTY_TYPES.map((pt) => (
+              <button
+                key={pt.id}
+                type="button"
+                onClick={() => update('propertyType', pt.id)}
+                className={cn(
+                  'flex flex-col rounded-xl border-2 p-3 text-left transition-all',
+                  form.propertyType === pt.id
+                    ? 'border-blue-500 bg-blue-50'
+                    : 'border-gray-100 bg-white hover:border-gray-200',
+                )}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-gray-900">{pt.label}</span>
+                  <span className={cn('rounded-full px-2 py-0.5 text-[10px] font-semibold', pt.badgeColor)}>
+                    {pt.badge}
+                  </span>
+                </div>
+                <span className="mt-0.5 text-xs text-gray-500">{pt.sub}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* 유형별 안내 박스 */}
+          {form.propertyType === 'officetel_resi' && (
+            <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 leading-relaxed">
+              <strong>주거용 오피스텔</strong>은 실거주 여부·건축물대장 용도에 따라 주택 수 포함 여부가 달라집니다.
+              주택으로 인정되면 비과세 적용이 가능하지만, 판단이 복잡하므로 계산 결과는 참고용으로만 활용하고 세무사 확인을 받으시기 바랍니다.
+            </div>
+          )}
+          {form.propertyType === 'officetel_comm' && (
+            <div className="mt-2 rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 leading-relaxed">
+              <strong>업무용 오피스텔</strong>은 세법상 주택이 아니므로 <strong>1세대 1주택 비과세가 적용되지 않습니다.</strong>
+              일반 양도소득세(6~45%)와 장기보유특별공제(최대 30%)가 적용됩니다.
+              주택 수에도 포함되지 않습니다.
+            </div>
+          )}
+        </div>
+
         {/* Prices */}
         <div className="grid gap-4 sm:grid-cols-2">
           <AmountInput
@@ -126,38 +194,43 @@ export function CalculatorClient() {
           </div>
         </div>
 
-        {/* House count */}
-        <div>
-          <label className="label">
-            양도 시 보유 주택 수 <span className="text-red-500">*</span>
-          </label>
-          <div className="grid grid-cols-4 gap-2">
-            {[1, 2, 3, 4].map((n) => (
-              <button
-                key={n}
-                onClick={() => update('houseCount', n)}
-                className={cn(
-                  'rounded-xl border-2 py-2.5 text-sm font-medium transition-all',
-                  form.houseCount === n
-                    ? 'border-blue-500 bg-blue-50 text-blue-700'
-                    : 'border-gray-100 bg-white text-gray-700 hover:border-gray-200',
-                )}
-              >
-                {n}{n === 4 ? '+' : ''}주택
-              </button>
-            ))}
+        {/* House count — 업무용 오피스텔은 주택 수 무관 */}
+        {form.propertyType !== 'officetel_comm' && (
+          <div>
+            <label className="label">
+              양도 시 보유 주택 수 <span className="text-red-500">*</span>
+            </label>
+            <p className="mb-2 text-xs text-gray-500">본인 + 배우자 합산 (오피스텔 포함)</p>
+            <div className="grid grid-cols-4 gap-2">
+              {[1, 2, 3, 4].map((n) => (
+                <button
+                  key={n}
+                  onClick={() => update('houseCount', n)}
+                  className={cn(
+                    'rounded-xl border-2 py-2.5 text-sm font-medium transition-all',
+                    form.houseCount === n
+                      ? 'border-blue-500 bg-blue-50 text-blue-700'
+                      : 'border-gray-100 bg-white text-gray-700 hover:border-gray-200',
+                  )}
+                >
+                  {n}{n === 4 ? '+' : ''}주택
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Toggles */}
         <div className="space-y-3">
-          <ToggleOption
-            checked={form.isAdjustmentAreaAtAcquisition}
-            onChange={(v) => update('isAdjustmentAreaAtAcquisition', v)}
-            label="취득 당시 조정대상지역"
-            desc="취득 시점 기준 — 서울 전역, 경기 일부 지역"
-          />
-          {form.houseCount === 2 && (
+          {form.propertyType !== 'officetel_comm' && (
+            <ToggleOption
+              checked={form.isAdjustmentAreaAtAcquisition}
+              onChange={(v) => update('isAdjustmentAreaAtAcquisition', v)}
+              label="취득 당시 조정대상지역"
+              desc="취득 시점 기준 — 서울 전역, 경기 일부 지역"
+            />
+          )}
+          {form.houseCount === 2 && form.propertyType !== 'officetel_comm' && (
             <ToggleOption
               checked={form.isTemporaryTwoHouse}
               onChange={(v) => update('isTemporaryTwoHouse', v)}

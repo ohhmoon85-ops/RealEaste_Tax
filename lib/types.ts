@@ -1,5 +1,16 @@
+/**
+ * 부동산 유형
+ * - house          : 아파트 / 연립 / 단독 / 원룸(다가구·다세대) → 주택, 비과세 규정 적용
+ * - officetel_resi : 주거용 오피스텔 → 실거주 시 주택 수 포함, 비과세 가능하나 복잡
+ * - officetel_comm : 업무용 오피스텔 → 주택 아님, 비과세 없음, 일반 장기보유공제(최대 30%)
+ */
+export type PropertyType = 'house' | 'officetel_resi' | 'officetel_comm'
+
 // 세금 계산기 입력값
 export interface TaxCalculatorInput {
+  // 부동산 유형 (신규)
+  propertyType: PropertyType
+
   // 기본 정보
   acquisitionPrice: number        // 취득가액 (원)
   salePrice: number               // 양도가액 (원)

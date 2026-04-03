@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
     }
 
     const input: TaxCalculatorInput = {
+      propertyType: body.propertyType ?? 'house',
       acquisitionPrice: body.acquisitionPrice,
       salePrice: body.salePrice,
       necessaryExpenses: body.necessaryExpenses ?? 0,

@@ -19,7 +19,7 @@ interface DemoCase {
 
 export function DemoCalculator({ cases }: { cases: DemoCase[] }) {
   const [selected, setSelected] = useState<string | null>(null)
-  const [form, setForm] = useState<TaxCalculatorInput>(cases[0].input)
+  const [form, setForm] = useState<TaxCalculatorInput>({ ...cases[0].input, propertyType: 'house' })
   const [result, setResult] = useState<TaxCalculatorResult | null>(null)
   const [mode, setMode] = useState<'case' | 'custom'>('case')
 

@@ -6,7 +6,7 @@
  * 주의: 이 계산기는 참고용 추정치이며, 공식 세무 조언이 아닙니다.
  */
 
-import type { TaxCalculatorInput, TaxCalculatorResult } from './types'
+import type { TaxCalculatorInput, TaxCalculatorResult, PropertyType } from './types'
 
 // ─── 기본 상수 ────────────────────────────────────────────────────────────────
 
@@ -135,6 +135,7 @@ export function calculateCapitalGainsTax(
   input: TaxCalculatorInput,
 ): TaxCalculatorResult {
   const warnings: string[] = []
+  const propType: PropertyType = input.propertyType ?? 'house'
 
   // 1. 보유 기간 계산
   const holdingMonths = getMonthsBetween(input.acquisitionDate, input.saleDate)
@@ -152,6 +153,73 @@ export function calculateCapitalGainsTax(
     return buildZeroResult(input, holdingMonths, holdingYears)
   }
 
+  // ── 업무용 오피스텔: 주택 규정 미적용, 일반 양도세만 ────────────────────────
+  if (propType === 'officetel_comm') {
+    warnings.push('업무용 오피스텔은 주택이 아니므로 1세대 1주택 비과세가 적용되지 않습니다.')
+    warnings.push('일반 부동산(비주택) 양도세율 및 장기보유특별공제(최대 30%)가 적용됩니다.')
+
+    // 단기보유 세율 (비주택도 동일 적용)
+    if (holdingMonths < 12) {
+      const tax = Math.round(capitalGain * SHORT_TERM_RATES.lessThan1Year)
+      const localTax = Math.round(tax * 0.1)
+      return {
+        capitalGain, holdingPeriodMonths: holdingMonths, holdingPeriodYears: holdingYears,
+        longTermDeductionRate: 0, longTermDeductionAmount: 0, basicDeduction: BASIC_DEDUCTION,
+        taxableAmount: capitalGain, taxRate: SHORT_TERM_RATES.lessThan1Year, surchargeRate: 0,
+        incomeTax: tax, localIncomeTax: localTax, totalTax: tax + localTax,
+        isExempt: false,
+        netProceeds: capitalGain - tax - localTax,
+        effectiveTaxRate: (tax + localTax) / capitalGain,
+        disclaimer: DISCLAIMER,
+        warnings: [...warnings, '1년 미만 단기보유로 70% 세율이 적용됩니다.'],
+      }
+    }
+    if (holdingMonths < 24) {
+      const tax = Math.round(capitalGain * SHORT_TERM_RATES.lessThan2Years)
+      const localTax = Math.round(tax * 0.1)
+      return {
+        capitalGain, holdingPeriodMonths: holdingMonths, holdingPeriodYears: holdingYears,
+        longTermDeductionRate: 0, longTermDeductionAmount: 0, basicDeduction: BASIC_DEDUCTION,
+        taxableAmount: capitalGain, taxRate: SHORT_TERM_RATES.lessThan2Years, surchargeRate: 0,
+        incomeTax: tax, localIncomeTax: localTax, totalTax: tax + localTax,
+        isExempt: false,
+        netProceeds: capitalGain - tax - localTax,
+        effectiveTaxRate: (tax + localTax) / capitalGain,
+        disclaimer: DISCLAIMER,
+        warnings: [...warnings, '2년 미만 단기보유로 60% 세율이 적용됩니다.'],
+      }
+    }
+    // 일반세율 + 장기보유공제(최대 30%)
+    const ltRate = getGeneralLongTermRate(holdingYears)
+    const ltAmount = Math.round(capitalGain * ltRate)
+    const taxableAmount = Math.max(0, capitalGain - ltAmount - BASIC_DEDUCTION)
+    const { tax, rate } = applyProgressiveTax(taxableAmount)
+    const localTax = Math.round(tax * 0.1)
+    return {
+      capitalGain, holdingPeriodMonths: holdingMonths, holdingPeriodYears: holdingYears,
+      longTermDeductionRate: ltRate, longTermDeductionAmount: ltAmount,
+      basicDeduction: BASIC_DEDUCTION, taxableAmount,
+      taxRate: rate, surchargeRate: 0,
+      incomeTax: tax, localIncomeTax: localTax, totalTax: tax + localTax,
+      isExempt: false,
+      netProceeds: capitalGain - tax - localTax,
+      effectiveTaxRate: capitalGain > 0 ? (tax + localTax) / capitalGain : 0,
+      disclaimer: DISCLAIMER,
+      warnings,
+    }
+  }
+
+  // ── 주거용 오피스텔: 주택에 준하여 처리, 단 복잡 케이스 경고 ────────────────
+  if (propType === 'officetel_resi') {
+    warnings.push(
+      '주거용 오피스텔은 실거주 사용 여부에 따라 주택 수에 포함되고 비과세가 적용될 수 있으나, ' +
+      '건축물대장상 용도·실사용 현황 등 판단이 복잡합니다. 세무사 확인을 강력히 권장합니다.',
+    )
+    // 이하 주택 로직과 동일하게 처리 (단 비과세 시 별도 안내 추가)
+  }
+
+  // ── 주택 / 주거용 오피스텔 공통 — 비과세 판단 ────────────────────────────────
+
   // 3. 비과세 판단 (1세대 1주택)
   const isOneHouseHolder =
     input.houseCount === 1 || input.isTemporaryTwoHouse
@@ -167,6 +235,9 @@ export function calculateCapitalGainsTax(
     if (holdingCondition && residenceCondition) {
       // 완전 비과세: 12억 이하
       if (input.salePrice <= EXEMPT_LIMIT) {
+        const exemptReason = propType === 'officetel_resi'
+          ? '주거용 오피스텔 — 주택으로 인정 시 1세대 1주택 비과세 (세무사 확인 필수)'
+          : '1세대 1주택 비과세 (양도가액 12억원 이하)'
         return {
           capitalGain,
           holdingPeriodMonths: holdingMonths,
@@ -181,7 +252,7 @@ export function calculateCapitalGainsTax(
           localIncomeTax: 0,
           totalTax: 0,
           isExempt: true,
-          exemptReason: '1세대 1주택 비과세 (양도가액 12억원 이하)',
+          exemptReason,
           netProceeds: input.salePrice - input.acquisitionPrice - input.necessaryExpenses,
           effectiveTaxRate: 0,
           disclaimer: DISCLAIMER,
@@ -399,6 +470,7 @@ function buildZeroResult(
 // ─── 비과세 진단 ──────────────────────────────────────────────────────────────
 
 export function diagnoseTaxExemption(input: {
+  propertyType?: PropertyType
   houseCount: number
   isTemporaryTwoHouse: boolean
   holdingYears: number
@@ -406,9 +478,43 @@ export function diagnoseTaxExemption(input: {
   isAdjustmentAreaAtAcquisition: boolean
   salePrice: number
 }) {
+  const propType: PropertyType = input.propertyType ?? 'house'
+
+  // 업무용 오피스텔: 주택 비과세 진단 자체가 해당 없음
+  if (propType === 'officetel_comm') {
+    return {
+      isExempt: false,
+      status: 'need_consultation' as const,
+      title: '비과세 미해당 — 업무용 오피스텔',
+      description:
+        '업무용 오피스텔은 세법상 주택이 아니므로 1세대 1주택 비과세 규정이 적용되지 않습니다. ' +
+        '일반 양도소득세(누진세율 6~45%)와 장기보유특별공제(최대 30%)가 적용됩니다.',
+      recommendation:
+        '양도세 계산기에서 업무용 오피스텔을 선택하여 예상 세액을 확인하고, 세무사 상담을 받으시기 바랍니다.',
+      conditions: [
+        {
+          label: '주택 해당 여부',
+          satisfied: false,
+          detail: '업무용 오피스텔은 건축물대장상 업무시설 — 주택 비과세 규정 미적용',
+        },
+      ],
+    }
+  }
+
   const conditions = []
   let isExempt = true
   let status: 'exempt' | 'partial_exempt' | 'taxable' | 'need_consultation' = 'exempt'
+
+  // 주거용 오피스텔: 조건 앞에 복잡성 경고
+  if (propType === 'officetel_resi') {
+    conditions.push({
+      label: '주거용 오피스텔 — 주택 인정 여부 확인 필요',
+      satisfied: false,
+      detail:
+        '주거용 오피스텔은 실거주 여부·건축물대장 용도 등에 따라 주택 수 포함 여부가 달라집니다. ' +
+        '아래 조건은 주택으로 인정된 경우를 가정한 참고용입니다.',
+    })
+  }
 
   // 조건 1: 1세대 1주택
   const isOneHouse = input.houseCount === 1 || input.isTemporaryTwoHouse
