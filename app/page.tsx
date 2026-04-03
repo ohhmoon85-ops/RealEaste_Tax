@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Calculator, Stethoscope, Brain, Shield, ArrowRight, CheckCircle2, TrendingDown, Zap } from 'lucide-react'
+import { Calculator, Stethoscope, Brain, Shield, ArrowRight, CheckCircle2, TrendingDown, Zap, Play } from 'lucide-react'
 
 export default function HomePage() {
   return (

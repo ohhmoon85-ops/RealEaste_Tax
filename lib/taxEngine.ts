@@ -7,14 +7,15 @@
  */
 
 import type { TaxCalculatorInput, TaxCalculatorResult, PropertyType } from './types'
+import {
+  BASIC_DEDUCTION,
+  EXEMPT_LIMIT,
+  SHORT_TERM_RATES,
+  SURCHARGE_RATES,
+  isSurchargeSuspended,
+} from './policyConfig'
 
 // ─── 기본 상수 ────────────────────────────────────────────────────────────────
-
-/** 기본공제액: 250만원 */
-const BASIC_DEDUCTION = 2_500_000
-
-/** 1세대 1주택 비과세 한도: 12억원 */
-const EXEMPT_LIMIT = 1_200_000_000
 
 /** 누진세율 구간 (2024년 기준) */
 const TAX_BRACKETS = [
@@ -27,18 +28,6 @@ const TAX_BRACKETS = [
   { limit: 1_000_000_000, rate: 0.42, deduction: 35_940_000 },
   { limit: Infinity,      rate: 0.45, deduction: 65_940_000 },
 ]
-
-/** 단기보유 세율 */
-const SHORT_TERM_RATES = {
-  lessThan1Year: 0.70,
-  lessThan2Years: 0.60,
-}
-
-/** 다주택자 중과세율 (현재 유예 중 - 2025.5.9까지) */
-const SURCHARGE_RATES = {
-  twoHouses: 0.20,   // 2주택자 조정지역: +20%
-  threeOrMore: 0.30, // 3주택자 이상 조정지역: +30%
-}
 
 /** 1세대 1주택 장기보유특별공제율 (보유 + 거주 각 4% × 연) */
 const LONG_TERM_ONE_HOUSE = [
@@ -120,13 +109,6 @@ function getGeneralLongTermRate(holdingYears: number): number {
     if (holdingYears >= item.years) return item.rate
   }
   return 0
-}
-
-/** 2025.5.9 이전: 다주택자 중과 유예 중 */
-const isSurchargeSuspended = (): boolean => {
-  const today = new Date()
-  const suspensionEnd = new Date('2025-05-09')
-  return today <= suspensionEnd
 }
 
 // ─── 메인 계산 함수 ───────────────────────────────────────────────────────────

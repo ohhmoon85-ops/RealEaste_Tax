@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CheckCircle2, XCircle, AlertCircle, ChevronRight, RotateCcw, Calculator } from 'lucide-react'
+import { CheckCircle2, XCircle, AlertCircle, ChevronRight, RotateCcw, Calculator, Sparkles, FileText, Clock, ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { diagnoseTaxExemption } from '@/lib/taxEngine'
@@ -353,22 +353,111 @@ export function DiagnosisClient() {
             <p className="mt-1 text-sm text-blue-700 leading-relaxed">{result.recommendation}</p>
           </div>
 
+          {/* Status-specific upsell hooks */}
+          {result.status === 'exempt' && (
+            <div className="rounded-xl border border-purple-100 bg-purple-50 p-4 space-y-3">
+              <p className="text-xs font-semibold text-purple-600 uppercase tracking-wide">Pro로 더 활용하기</p>
+              <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                  <Sparkles className="h-4 w-4 text-purple-500 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">AI 절세 시나리오 비교</p>
+                    <p className="text-xs text-gray-500 mt-0.5">지금 팔 vs 6개월 후 팔 — 보유 기간에 따라 장기보유특별공제가 달라집니다. 최적 시점을 AI가 계산합니다.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <FileText className="h-4 w-4 text-purple-500 mt-0.5 shrink-0" />
+                  <div>
+                    <p className="text-sm font-medium text-gray-900">비과세 확인 PDF 보고서</p>
+                    <p className="text-xs text-gray-500 mt-0.5">공인중개사·매수인에게 제출할 수 있는 세무 확인 자료를 PDF로 생성합니다.</p>
+                  </div>
+                </div>
+              </div>
+              <Link href="/pricing" className="inline-flex items-center gap-1 text-sm font-medium text-purple-600 hover:text-purple-700">
+                Pro 알아보기 <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          )}
+
+          {result.status === 'partial_exempt' && (
+            <div className="rounded-xl border border-amber-100 bg-amber-50 p-4">
+              <div className="flex items-start gap-3">
+                <Clock className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-medium text-gray-900">더 보유하면 세금이 줄어듭니다</p>
+                  <p className="text-xs text-gray-500 mt-1">장기보유특별공제는 매년 누적됩니다. 지금 팔 때 vs 1년·2년 후 팔 때 세금 차이를 AI가 비교합니다.</p>
+                  <Link href="/pricing" className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 hover:text-amber-800 mt-2">
+                    AI 시나리오 비교 (Pro) <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {result.status === 'taxable' && (
+            <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+              <div className="flex items-start gap-3">
+                <Sparkles className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-medium text-gray-900">양도 시기·순서 조정으로 절세 가능</p>
+                  <p className="text-xs text-gray-500 mt-1">보유·거주 기간을 늘리거나 매도 순서를 바꾸면 세금이 수천만 원 달라질 수 있습니다. AI가 최적 시나리오를 비교합니다.</p>
+                  <Link href="/pricing" className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 mt-2">
+                    AI 절세 시나리오 비교 (Pro) <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {result.status === 'need_consultation' && (
+            <div className="rounded-xl border border-blue-100 bg-blue-50 p-4">
+              <div className="flex items-start gap-3">
+                <Sparkles className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-sm font-medium text-gray-900">어떤 집을 먼저 팔면 유리할까요?</p>
+                  <p className="text-xs text-gray-500 mt-1">다주택자는 매도 순서에 따라 세금이 크게 달라집니다. AI가 보유 주택별 최적 매도 순서를 분석합니다.</p>
+                  <Link href="/pricing" className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800 mt-2">
+                    AI 시나리오 비교 (Pro) <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Disclaimer */}
           <DisclaimerBanner compact />
 
           {/* Actions */}
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Link href="/calculator" className="btn-primary flex-1 justify-center py-3">
-              <Calculator className="h-4 w-4" />
-              정확한 세액 계산하기
-            </Link>
-            <button
-              onClick={() => { setStep(0); setData(initialState) }}
-              className="btn-secondary flex-1 justify-center py-3"
-            >
-              <RotateCcw className="h-4 w-4" />
-              다시 진단하기
-            </button>
+            {result.status === 'exempt' ? (
+              <>
+                <Link href="/pricing" className="btn-primary flex-1 justify-center py-3">
+                  <Sparkles className="h-4 w-4" />
+                  Pro 기능 보기
+                </Link>
+                <button
+                  onClick={() => { setStep(0); setData(initialState) }}
+                  className="btn-secondary flex-1 justify-center py-3"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  다시 진단하기
+                </button>
+              </>
+            ) : (
+              <>
+                <Link href="/calculator" className="btn-primary flex-1 justify-center py-3">
+                  <Calculator className="h-4 w-4" />
+                  정확한 세액 계산하기
+                </Link>
+                <button
+                  onClick={() => { setStep(0); setData(initialState) }}
+                  className="btn-secondary flex-1 justify-center py-3"
+                >
+                  <RotateCcw className="h-4 w-4" />
+                  다시 진단하기
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
