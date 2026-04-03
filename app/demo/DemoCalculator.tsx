@@ -43,7 +43,7 @@ export function DemoCalculator({ cases }: { cases: DemoCase[] }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2 lg:gap-6">
       {/* Left: Input */}
       <div className="space-y-4">
         {/* Case selector */}
@@ -77,7 +77,7 @@ export function DemoCalculator({ cases }: { cases: DemoCase[] }) {
         <div className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
           <p className="mb-3 text-xs font-medium text-gray-500">직접 입력</p>
           <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 sm:grid-cols-2">
               <AmountInput
                 label="취득가액"
                 value={form.acquisitionPrice}
@@ -89,7 +89,7 @@ export function DemoCalculator({ cases }: { cases: DemoCase[] }) {
                 onChange={(v) => update('salePrice', v)}
               />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="label">취득일</label>
                 <input

@@ -97,12 +97,12 @@ export default function PricingPage() {
         </div>
 
         {/* Plans */}
-        <div className="mt-12 grid gap-6 sm:grid-cols-3">
+        <div className="mt-8 grid gap-4 sm:mt-12 sm:grid-cols-3 sm:gap-6">
           {plans.map((plan) => (
             <div
               key={plan.id}
               className={cn(
-                'relative rounded-2xl border-2 bg-white p-6',
+                'relative rounded-2xl border-2 bg-white p-5 sm:p-6',
                 plan.highlighted ? 'border-blue-500 shadow-lg shadow-blue-100' : 'border-gray-200',
               )}
             >

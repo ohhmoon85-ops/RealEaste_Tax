@@ -92,15 +92,15 @@ export default function DemoPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
         {/* Feature highlights */}
-        <div className="mb-10 grid gap-4 sm:grid-cols-3">
+        <div className="mb-8 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4 sm:mb-10">
           {[
             { icon: <Stethoscope className="h-5 w-5 text-green-600" />, bg: 'bg-green-50', title: '비과세 진단', desc: '5단계 질문으로 즉시 판단' },
             { icon: <Calculator className="h-5 w-5 text-blue-600" />, bg: 'bg-blue-50', title: '정밀 세액 계산', desc: '장특공제·중과세 자동 반영' },
             { icon: <Brain className="h-5 w-5 text-purple-600" />, bg: 'bg-purple-50', title: 'AI 절세 시나리오', desc: '최적 매도 시기 비교 (Pro)' },
           ].map((f) => (
-            <div key={f.title} className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm">
+            <div key={f.title} className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:flex-col sm:items-start">
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${f.bg}`}>{f.icon}</div>
               <div>
                 <p className="text-sm font-semibold text-gray-900">{f.title}</p>
@@ -111,33 +111,33 @@ export default function DemoPage() {
         </div>
 
         {/* Demo cases */}
-        <h2 className="mb-4 text-lg font-bold text-gray-900">
+        <h2 className="mb-3 text-base font-bold text-gray-900 sm:mb-4 sm:text-lg">
           📋 실제 사례 선택
         </h2>
-        <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           {DEMO_CASES.map((c) => (
             <DemoCaseCard key={c.id} {...c} />
           ))}
         </div>
 
         {/* Interactive calculator */}
-        <h2 className="mb-4 text-lg font-bold text-gray-900">
+        <h2 className="mb-3 text-base font-bold text-gray-900 sm:mb-4 sm:text-lg">
           🧮 직접 계산해보기
         </h2>
         <DemoCalculator cases={DEMO_CASES} />
 
         {/* CTA */}
-        <div className="mt-10 rounded-2xl bg-blue-600 p-8 text-center text-white">
-          <h3 className="text-xl font-bold">마음에 드셨나요?</h3>
-          <p className="mt-2 text-blue-100 text-sm">
+        <div className="mt-8 rounded-2xl bg-blue-600 p-6 text-center text-white sm:mt-10 sm:p-8">
+          <h3 className="text-lg font-bold sm:text-xl">마음에 드셨나요?</h3>
+          <p className="mt-2 text-sm text-blue-100">
             회원가입 없이 무료로 월 3회 이용 가능합니다
           </p>
-          <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
-            <Link href="/diagnosis" className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-blue-700 shadow hover:bg-blue-50 transition-colors">
+          <div className="mt-5 flex flex-col items-stretch gap-3 sm:mt-6 sm:flex-row sm:items-center sm:justify-center">
+            <Link href="/diagnosis" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-blue-700 shadow hover:bg-blue-50 transition-colors">
               <Stethoscope className="h-4 w-4" />
               비과세 진단 받기
             </Link>
-            <Link href="/calculator" className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors">
+            <Link href="/calculator" className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 transition-colors">
               <Calculator className="h-4 w-4" />
               세금 계산기 이용
               <ArrowRight className="h-4 w-4" />

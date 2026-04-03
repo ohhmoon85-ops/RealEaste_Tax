@@ -30,6 +30,9 @@ const config: Config = {
       fontFamily: {
         sans: ['var(--font-pretendard)', 'system-ui', 'sans-serif'],
       },
+      screens: {
+        xs: '480px',
+      },
     },
   },
   plugins: [],
