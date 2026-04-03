@@ -1,12 +1,14 @@
 'use client'
 
+import React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
-import { Calculator, Home, Menu, X, Stethoscope, Zap } from 'lucide-react'
+import { Calculator, Home, Menu, X, Stethoscope, Zap, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-const navLinks = [
+const navLinks: { href: string; label: string; icon: React.ElementType; highlight?: boolean }[] = [
+  { href: '/demo', label: '데모', icon: Play, highlight: true },
   { href: '/diagnosis', label: '비과세 진단', icon: Stethoscope },
   { href: '/calculator', label: '세금 계산기', icon: Calculator },
   { href: '/pricing', label: '요금제', icon: Zap },
@@ -39,11 +41,18 @@ export function Navigation() {
                 'flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                 pathname === link.href
                   ? 'bg-blue-50 text-blue-700'
+                  : link.highlight
+                  ? 'text-blue-600 hover:bg-blue-50'
                   : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900',
               )}
             >
               <link.icon className="h-4 w-4" />
               {link.label}
+              {link.highlight && (
+                <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-600 leading-none">
+                  NEW
+                </span>
+              )}
             </Link>
           ))}
         </div>
@@ -75,11 +84,18 @@ export function Navigation() {
                 'flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium',
                 pathname === link.href
                   ? 'bg-blue-50 text-blue-700'
+                  : link.highlight
+                  ? 'text-blue-600'
                   : 'text-gray-700',
               )}
             >
               <link.icon className="h-4 w-4" />
               {link.label}
+              {link.highlight && (
+                <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] font-bold text-blue-600 leading-none">
+                  NEW
+                </span>
+              )}
             </Link>
           ))}
           <Link
